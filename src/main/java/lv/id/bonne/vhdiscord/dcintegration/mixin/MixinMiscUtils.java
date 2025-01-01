@@ -10,33 +10,31 @@ package lv.id.bonne.vhdiscord.dcintegration.mixin;
 import de.erdbeerbaerlp.dcintegration.common.DiscordIntegration;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.Redirect;
+
+import java.util.UUID;
 
 import de.erdbeerbaerlp.dcintegration.common.util.DiscordMessage;
 import iskallia.vault.util.MiscUtils;
+import net.minecraft.network.chat.ChatType;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.players.PlayerList;
 
 
 /**
  * This catches message from MiscUtils.broadcast method and resends it to the discord server.
  */
-@Mixin(MiscUtils.class)
+@Mixin(value = MiscUtils.class)
 public class MixinMiscUtils
 {
-    /**
-     * This method sends the VaultHunters MiscUtils.broadcast message to the discord server.
-     * That method is called when player unlocks some new gear type, or discovers modifier.
-     * @param message Message that was sent to players
-     * @param ci Callback info
-     */
-    @Inject(method = "broadcast(Lnet/minecraft/network/chat/Component;)V", at = @At("RETURN"), remap = false)
-    private static void broadcastMessageToDiscord(Component message, CallbackInfo ci)
+    @Redirect(method = "broadcast", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/players/PlayerList;broadcastMessage(Lnet/minecraft/network/chat/Component;Lnet/minecraft/network/chat/ChatType;Ljava/util/UUID;)V"))
+    private static void onBroadCast(PlayerList instance, Component component, ChatType p_11265_, UUID p_11266_)
     {
+        instance.broadcastMessage(component, p_11265_, p_11266_);
+
         if (DiscordIntegration.INSTANCE != null)
         {
-            // Send message to the output channel
-            DiscordIntegration.INSTANCE.sendMessage(new DiscordMessage(message.getString()));
+            DiscordIntegration.INSTANCE.sendMessage(new DiscordMessage(component.getString()));
         }
     }
 }
